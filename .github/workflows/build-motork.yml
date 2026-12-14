@@ -1,0 +1,43 @@
+name: Build MOTORK APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'MOTORK_v0_5_READY_TO_BUILD.zip'
+      - '.github/workflows/build-motork.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get files
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract MOTORK project
+        run: |
+          unzip -q MOTORK_v0_5_READY_TO_BUILD.zip -d motork-source
+          test -f motork-source/MOTORK_v0_5_READY/android/settings.gradle
+
+      - name: Build debug APK
+        working-directory: motork-source/MOTORK_v0_5_READY/android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MOTORK-0.5-debug-APK
+          path: motork-source/MOTORK_v0_5_READY/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
